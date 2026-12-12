@@ -30,6 +30,11 @@
     },
   };
 
+  function formatAddressOrDash(addr) {
+    if (!addr || addr === global.ethers?.ZeroAddress) return "-";
+    return addr;
+  }
+
   function renderIpfsField(el, cid) {
     if (!el) return;
     el.textContent = "";
@@ -59,6 +64,7 @@
     const lookupCard = document.getElementById("verify-lookup-card");
     const lookupStatusBadge = document.getElementById("lookup-status-badge");
     const lookupIssuer = document.getElementById("lookup-meta-issuer");
+    const lookupIssuedTo = document.getElementById("lookup-meta-issued-to");
     const lookupIssuedAt = document.getElementById("lookup-meta-issued-at");
     const lookupHash = document.getElementById("lookup-meta-hash");
     const lookupIpfs = document.getElementById("lookup-meta-ipfs");
@@ -72,6 +78,7 @@
     const resultBadge = document.getElementById("verify-result-badge");
     const resultDesc = document.getElementById("verify-result-desc");
     const metaIssuer = document.getElementById("verify-meta-issuer");
+    const metaIssuedTo = document.getElementById("verify-meta-issued-to");
     const metaIssuedAt = document.getElementById("verify-meta-issued-at");
     const metaOnChainHash = document.getElementById("verify-meta-onchain-hash");
     const metaSuppliedHash = document.getElementById("verify-meta-supplied-hash");
@@ -115,6 +122,9 @@
       resultDesc.textContent = copy.description;
 
       metaIssuer.textContent = record.exists ? record.issuer : "-";
+      if (metaIssuedTo) {
+        metaIssuedTo.textContent = record.exists ? formatAddressOrDash(record.issuedTo) : "-";
+      }
       metaIssuedAt.textContent = record.exists
         ? CertiChainConfig.formatTimestamp(record.issuedAt)
         : "-";
@@ -143,6 +153,7 @@
           lookupStatusBadge.textContent = "NOT FOUND";
           lookupStatusBadge.className = "badge badge-neutral";
           lookupIssuer.textContent = "-";
+          if (lookupIssuedTo) lookupIssuedTo.textContent = "-";
           lookupIssuedAt.textContent = "-";
           lookupHash.textContent = "-";
           renderIpfsField(lookupIpfs, "");
@@ -154,6 +165,7 @@
         lookupStatusBadge.textContent = record.revoked ? "REVOKED" : "ACTIVE";
         lookupStatusBadge.className = `badge ${record.revoked ? "badge-danger" : "badge-success"}`;
         lookupIssuer.textContent = record.issuer;
+        if (lookupIssuedTo) lookupIssuedTo.textContent = formatAddressOrDash(record.issuedTo);
         lookupIssuedAt.textContent = CertiChainConfig.formatTimestamp(record.issuedAt);
         lookupHash.textContent = record.documentHash;
         renderIpfsField(lookupIpfs, activeIpfsCid);

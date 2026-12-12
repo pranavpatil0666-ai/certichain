@@ -62,6 +62,7 @@
             <thead>
               <tr>
                 <th>Certificate ID</th>
+                <th>Issued To</th>
                 <th>Label</th>
                 <th>Issued At</th>
                 <th>Status</th>
@@ -70,6 +71,33 @@
               </tr>
             </thead>
             <tbody id="dashboard-records-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <h2 style="margin: 0">Certificates Issued To Your Wallet</h2>
+          <span id="received-count-badge" class="badge badge-neutral">0</span>
+        </div>
+        <p class="muted small">
+          View and download certificates issued to your currently connected wallet address.
+        </p>
+        <div id="received-empty-state" class="notice">
+          Connect your wallet to see certificates issued to your address.
+        </div>
+        <div class="table-wrap" style="margin-top: 14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Certificate ID</th>
+                <th>Issuer</th>
+                <th>Issued At</th>
+                <th>Status</th>
+                <th>IPFS</th>
+              </tr>
+            </thead>
+            <tbody id="received-records-body"></tbody>
           </table>
         </div>
       </section>

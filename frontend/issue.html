@@ -70,6 +70,17 @@
           </div>
 
           <div class="form-group">
+            <label for="certificate-issued-to-input">Issued To (Recipient Wallet Address)</label>
+            <input
+              id="certificate-issued-to-input"
+              type="text"
+              placeholder="0x..."
+              class="mono"
+              required
+            />
+          </div>
+
+          <div class="form-group">
             <label for="certificate-file-input">Certificate File</label>
             <input id="certificate-file-input" type="file" required />
             <div id="computed-hash-preview" class="hash-box mono" style="margin-top: 8px">
@@ -167,6 +178,8 @@
             <dl class="meta-list">
               <dt>Certificate ID</dt>
               <dd id="receipt-cert-id" class="mono"></dd>
+              <dt>Issued To</dt>
+              <dd id="receipt-issued-to" class="mono">-</dd>
               <dt>SHA-256 Hash</dt>
               <dd id="receipt-doc-hash" class="mono"></dd>
               <dt>IPFS CID</dt>

@@ -9,6 +9,7 @@ contract CertificateRegistry {
     struct Certificate {
         bytes32 documentHash;
         address issuer;
+        address issuedTo;
         uint256 issuedAt;
         bool revoked;
         string ipfsCid;
@@ -27,6 +28,7 @@ contract CertificateRegistry {
     event CertificateIssued(
         bytes32 indexed certificateId,
         address indexed issuer,
+        address indexed issuedTo,
         bytes32 documentHash,
         uint256 issuedAt,
         string ipfsCid
@@ -48,7 +50,7 @@ contract CertificateRegistry {
     }
 
     function issueCertificate(bytes32 certificateId, bytes32 documentHash) external {
-        _issueCertificate(certificateId, documentHash, "");
+        _issueCertificate(certificateId, documentHash, address(0), "");
     }
 
     function issueCertificateWithIpfs(
@@ -56,12 +58,23 @@ contract CertificateRegistry {
         bytes32 documentHash,
         string calldata ipfsCid
     ) external {
-        _issueCertificate(certificateId, documentHash, ipfsCid);
+        _issueCertificate(certificateId, documentHash, address(0), ipfsCid);
+    }
+
+    function issueCertificateFor(
+        bytes32 certificateId,
+        bytes32 documentHash,
+        address issuedTo,
+        string calldata ipfsCid
+    ) external {
+        if (issuedTo == address(0)) revert ZeroAddress();
+        _issueCertificate(certificateId, documentHash, issuedTo, ipfsCid);
     }
 
     function _issueCertificate(
         bytes32 certificateId,
         bytes32 documentHash,
+        address issuedTo,
         string memory ipfsCid
     ) internal {
         if (!institutionRegistry.isAuthorizedInstitution(msg.sender)) {
@@ -77,12 +90,13 @@ contract CertificateRegistry {
         certificates[certificateId] = Certificate({
             documentHash: documentHash,
             issuer: msg.sender,
+            issuedTo: issuedTo,
             issuedAt: timestamp,
             revoked: false,
             ipfsCid: ipfsCid
         });
 
-        emit CertificateIssued(certificateId, msg.sender, documentHash, timestamp, ipfsCid);
+        emit CertificateIssued(certificateId, msg.sender, issuedTo, documentHash, timestamp, ipfsCid);
     }
 
     function revokeCertificate(bytes32 certificateId) external {
@@ -101,6 +115,7 @@ contract CertificateRegistry {
         returns (
             bytes32 documentHash,
             address issuer,
+            address issuedTo,
             uint256 issuedAt,
             bool revoked,
             bool exists,
@@ -109,7 +124,15 @@ contract CertificateRegistry {
     {
         Certificate storage cert = certificates[certificateId];
         exists = cert.issuedAt != 0;
-        return (cert.documentHash, cert.issuer, cert.issuedAt, cert.revoked, exists, cert.ipfsCid);
+        return (
+            cert.documentHash,
+            cert.issuer,
+            cert.issuedTo,
+            cert.issuedAt,
+            cert.revoked,
+            exists,
+            cert.ipfsCid
+        );
     }
 
     function verifyCertificate(bytes32 certificateId, bytes32 suppliedHash) external view returns (bool) {

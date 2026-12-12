@@ -24,7 +24,7 @@
   // Deployed Ethereum Sepolia contract addresses.
   const CONTRACTS = {
     institutionRegistryAddress: "0x1D23f69Fbf1d95dE7b34D54d25e2936676c1B4Db",
-    certificateRegistryAddress: "0xC8d572FEBafE52142ceE181C45d3465634423aBB",
+    certificateRegistryAddress: "0x83E1a196b2d4CABa7eb2fc8f8C9137ec948035Ca",
   };
 
   const INSTITUTION_REGISTRY_ABI = [
@@ -125,6 +125,7 @@
       inputs: [
         { indexed: true, internalType: "bytes32", name: "certificateId", type: "bytes32" },
         { indexed: true, internalType: "address", name: "issuer", type: "address" },
+        { indexed: true, internalType: "address", name: "issuedTo", type: "address" },
         { indexed: false, internalType: "bytes32", name: "documentHash", type: "bytes32" },
         { indexed: false, internalType: "uint256", name: "issuedAt", type: "uint256" },
         { indexed: false, internalType: "string", name: "ipfsCid", type: "string" },
@@ -147,6 +148,7 @@
       outputs: [
         { internalType: "bytes32", name: "documentHash", type: "bytes32" },
         { internalType: "address", name: "issuer", type: "address" },
+        { internalType: "address", name: "issuedTo", type: "address" },
         { internalType: "uint256", name: "issuedAt", type: "uint256" },
         { internalType: "bool", name: "revoked", type: "bool" },
         { internalType: "bool", name: "exists", type: "bool" },
@@ -182,6 +184,18 @@
         { internalType: "bytes32", name: "documentHash", type: "bytes32" },
       ],
       name: "issueCertificate",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "bytes32", name: "certificateId", type: "bytes32" },
+        { internalType: "bytes32", name: "documentHash", type: "bytes32" },
+        { internalType: "address", name: "issuedTo", type: "address" },
+        { internalType: "string", name: "ipfsCid", type: "string" },
+      ],
+      name: "issueCertificateFor",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",

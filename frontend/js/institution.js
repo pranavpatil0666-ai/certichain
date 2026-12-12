@@ -195,6 +195,7 @@
     const roleBadge = document.getElementById("institution-role-badge");
     const adminPanel = document.getElementById("admin-panel");
     const certIdInput = document.getElementById("certificate-id-input");
+    const issuedToInput = document.getElementById("certificate-issued-to-input");
     const generateIdBtn = document.getElementById("generate-id-btn");
     const fileInput = document.getElementById("certificate-file-input");
     const labelInput = document.getElementById("certificate-label-input");
@@ -210,6 +211,7 @@
     const qrContainer = document.getElementById("issued-qr-container");
     const qrUrlLink = document.getElementById("issued-verify-url");
     const receiptIdEl = document.getElementById("receipt-cert-id");
+    const receiptIssuedToEl = document.getElementById("receipt-issued-to");
     const receiptHashEl = document.getElementById("receipt-doc-hash");
     const receiptIpfsEl = document.getElementById("receipt-ipfs-cid");
     const receiptDownloadBtn = document.getElementById("receipt-download-ipfs-btn");
@@ -380,10 +382,14 @@
       receiptCard.hidden = true;
 
       const rawId = certIdInput.value.trim();
+      const issuedTo = (issuedToInput?.value || "").trim();
       const label = (labelInput?.value || "").trim();
       const file = fileInput.files?.[0];
 
       try {
+        if (!global.ethers.isAddress(issuedTo) || issuedTo === global.ethers.ZeroAddress) {
+          throw new Error("Please enter a valid recipient wallet address (0x...).");
+        }
         const certificateId = CertiChainConfig.normalizeCertificateId(rawId);
         const documentHash = lastFileHash || (await CertiChainHashing.sha256File(file));
 
@@ -398,9 +404,12 @@
         setStatusBanner(txStatusEl, "pending", "Waiting for MetaMask transaction approval...");
 
         const { certificateRegistry, chainId } = await CertiChainWallet.getContracts();
-        const tx = ipfsCid
-          ? await certificateRegistry.issueCertificateWithIpfs(certificateId, documentHash, ipfsCid)
-          : await certificateRegistry.issueCertificate(certificateId, documentHash);
+        const tx = await certificateRegistry.issueCertificateFor(
+          certificateId,
+          documentHash,
+          issuedTo,
+          ipfsCid,
+        );
 
         setStatusBanner(
           txStatusEl,
@@ -415,6 +424,7 @@
         saveLocalRecord({
           certificateId,
           rawId,
+          issuedTo,
           label: label || "Untitled record",
           issuer: state.account,
           txHash: tx.hash,
@@ -433,6 +443,7 @@
         lastIssuedCid = ipfsCid;
         lastIssuedRawId = rawId;
         receiptIdEl.textContent = `${rawId} (${certificateId})`;
+        if (receiptIssuedToEl) receiptIssuedToEl.textContent = issuedTo;
         receiptHashEl.textContent = documentHash;
 
         if (receiptIpfsEl) {
@@ -465,6 +476,9 @@
   function initDashboardPage() {
     const recordsBody = document.getElementById("dashboard-records-body");
     const emptyState = document.getElementById("dashboard-empty-state");
+    const receivedBody = document.getElementById("received-records-body");
+    const receivedEmptyState = document.getElementById("received-empty-state");
+    const receivedCountBadge = document.getElementById("received-count-badge");
     const roleBadge = document.getElementById("dashboard-role-badge");
     const txStatusEl = document.getElementById("dashboard-tx-status");
     const refreshBtn = document.getElementById("refresh-dashboard-btn");
@@ -473,6 +487,124 @@
     const manualRevokeInput = document.getElementById("manual-revoke-id");
 
     if (!recordsBody) return;
+
+    function createIpfsDownloadCell(ipfsCid, fileBaseName) {
+      const ipfsCell = document.createElement("td");
+      if (ipfsCid && CertiChainIpfs) {
+        const downloadBtn = document.createElement("button");
+        downloadBtn.type = "button";
+        downloadBtn.className = "btn btn-secondary btn-sm";
+        downloadBtn.textContent = "Download";
+        downloadBtn.addEventListener("click", async () => {
+          try {
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = "Downloading...";
+            await CertiChainIpfs.downloadFromIpfs(ipfsCid, fileBaseName);
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = "Download";
+          }
+        });
+        ipfsCell.appendChild(downloadBtn);
+      } else {
+        ipfsCell.textContent = "-";
+      }
+      return ipfsCell;
+    }
+
+    async function loadReceivedCertificates(certificateRegistry, account) {
+      if (!receivedBody) return;
+      receivedBody.innerHTML = "";
+
+      const localById = new Map();
+      for (const item of loadLocalRecords()) {
+        if (item.issuedTo && item.issuedTo.toLowerCase() === account.toLowerCase()) {
+          localById.set(item.certificateId.toLowerCase(), item);
+        }
+      }
+
+      const mergedIds = new Set(localById.keys());
+      try {
+        const filter = certificateRegistry.filters.CertificateIssued(null, null, account);
+        const logs = await certificateRegistry.queryFilter(filter, 0, "latest");
+        for (const log of logs) {
+          const id = log.args.certificateId.toLowerCase();
+          mergedIds.add(id);
+          if (!localById.has(id)) {
+            localById.set(id, {
+              certificateId: log.args.certificateId,
+              rawId: log.args.certificateId,
+              ipfsCid: log.args.ipfsCid || "",
+            });
+          }
+        }
+      } catch (_) {
+        // Public RPC nodes may restrict wide eth_getLogs ranges
+      }
+
+      const receivedRows = [];
+      for (const id of mergedIds) {
+        const meta = localById.get(id);
+        const onChain = await certificateRegistry.getCertificate(meta.certificateId);
+        if (!onChain.exists) continue;
+        if (!onChain.issuedTo || onChain.issuedTo.toLowerCase() !== account.toLowerCase()) {
+          continue;
+        }
+        receivedRows.push({
+          certificateId: meta.certificateId,
+          rawId: meta.rawId || meta.certificateId,
+          issuer: onChain.issuer,
+          issuedAt: onChain.issuedAt,
+          revoked: onChain.revoked,
+          ipfsCid: onChain.ipfsCid || meta.ipfsCid || "",
+        });
+      }
+
+      receivedRows.sort((a, b) => Number(b.issuedAt) - Number(a.issuedAt));
+      if (receivedCountBadge) receivedCountBadge.textContent = String(receivedRows.length);
+
+      if (receivedRows.length === 0) {
+        if (receivedEmptyState) {
+          receivedEmptyState.hidden = false;
+          receivedEmptyState.textContent = "No certificates issued to this wallet address yet.";
+        }
+        return;
+      }
+
+      if (receivedEmptyState) receivedEmptyState.hidden = true;
+
+      for (const row of receivedRows) {
+        const tr = document.createElement("tr");
+
+        const idCell = document.createElement("td");
+        const idLink = document.createElement("a");
+        idLink.href = `verify.html?id=${encodeURIComponent(row.rawId)}`;
+        idLink.textContent = row.rawId;
+        idLink.className = "mono";
+        idCell.appendChild(idLink);
+
+        const issuerCell = document.createElement("td");
+        issuerCell.className = "mono";
+        issuerCell.title = row.issuer;
+        issuerCell.textContent = CertiChainConfig.shortAddress(row.issuer);
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = CertiChainConfig.formatTimestamp(row.issuedAt);
+
+        const statusCell = document.createElement("td");
+        const statusSpan = document.createElement("span");
+        statusSpan.className = `badge ${row.revoked ? "badge-danger" : "badge-success"}`;
+        statusSpan.textContent = row.revoked ? "Revoked" : "Active";
+        statusCell.appendChild(statusSpan);
+
+        const ipfsCell = createIpfsDownloadCell(row.ipfsCid, row.rawId);
+
+        tr.append(idCell, issuerCell, dateCell, statusCell, ipfsCell);
+        receivedBody.appendChild(tr);
+      }
+    }
 
     async function revokeById(certificateId) {
       try {
@@ -514,6 +646,12 @@
           emptyState.hidden = false;
           emptyState.textContent = "Connect your institution wallet to view issued records.";
         }
+        if (receivedBody) receivedBody.innerHTML = "";
+        if (receivedCountBadge) receivedCountBadge.textContent = "0";
+        if (receivedEmptyState) {
+          receivedEmptyState.hidden = false;
+          receivedEmptyState.textContent = "Connect your wallet to see certificates issued to your address.";
+        }
         return;
       }
 
@@ -545,6 +683,8 @@
 
       try {
         const { certificateRegistry } = await CertiChainWallet.getContracts({ readOnly: false });
+        await loadReceivedCertificates(certificateRegistry, state.account);
+
         const localById = new Map();
         for (const item of loadLocalRecords()) {
           if (!item.issuer || item.issuer.toLowerCase() === state.account.toLowerCase()) {
@@ -563,6 +703,7 @@
               localById.set(id, {
                 certificateId: log.args.certificateId,
                 rawId: log.args.certificateId,
+                issuedTo: log.args.issuedTo || "",
                 label: "On-chain record",
                 txHash: log.transactionHash,
                 ipfsCid: log.args.ipfsCid || "",
@@ -582,6 +723,10 @@
           rows.push({
             certificateId: meta.certificateId,
             rawId: meta.rawId || meta.certificateId,
+            issuedTo:
+              onChain.issuedTo && onChain.issuedTo !== global.ethers.ZeroAddress
+                ? onChain.issuedTo
+                : meta.issuedTo || "",
             label: meta.label || "-",
             issuedAt: onChain.issuedAt,
             revoked: onChain.revoked,
@@ -611,6 +756,15 @@
           idLink.className = "mono";
           idCell.appendChild(idLink);
 
+          const issuedToCell = document.createElement("td");
+          issuedToCell.className = "mono";
+          if (row.issuedTo) {
+            issuedToCell.title = row.issuedTo;
+            issuedToCell.textContent = CertiChainConfig.shortAddress(row.issuedTo);
+          } else {
+            issuedToCell.textContent = "-";
+          }
+
           const labelCell = document.createElement("td");
           labelCell.textContent = row.label;
 
@@ -623,28 +777,7 @@
           statusSpan.textContent = row.revoked ? "Revoked" : "Active";
           statusCell.appendChild(statusSpan);
 
-          const ipfsCell = document.createElement("td");
-          if (row.ipfsCid && CertiChainIpfs) {
-            const downloadBtn = document.createElement("button");
-            downloadBtn.type = "button";
-            downloadBtn.className = "btn btn-secondary btn-sm";
-            downloadBtn.textContent = "Download";
-            downloadBtn.addEventListener("click", async () => {
-              try {
-                downloadBtn.disabled = true;
-                downloadBtn.textContent = "Downloading...";
-                await CertiChainIpfs.downloadFromIpfs(row.ipfsCid, row.rawId);
-              } catch (err) {
-                alert(err.message);
-              } finally {
-                downloadBtn.disabled = false;
-                downloadBtn.textContent = "Download";
-              }
-            });
-            ipfsCell.appendChild(downloadBtn);
-          } else {
-            ipfsCell.textContent = "-";
-          }
+          const ipfsCell = createIpfsDownloadCell(row.ipfsCid, row.rawId);
 
           const actionCell = document.createElement("td");
           if (!row.revoked) {
@@ -666,7 +799,7 @@
             actionCell.textContent = "-";
           }
 
-          tr.append(idCell, labelCell, dateCell, statusCell, ipfsCell, actionCell);
+          tr.append(idCell, issuedToCell, labelCell, dateCell, statusCell, ipfsCell, actionCell);
           recordsBody.appendChild(tr);
         }
       } catch (err) {
