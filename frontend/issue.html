@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Issue Certificate - CertiChain</title>
     <link rel="icon" type="image/svg+xml" href="assets/ethereum-logo.svg" />
-    <link rel="stylesheet" href="css/style.css?v=3" />
+    <link rel="stylesheet" href="css/style.css?v=4" />
   </head>
   <body>
     <header class="topbar">
@@ -77,6 +77,67 @@
             </div>
           </div>
 
+          <div class="ipfs-box">
+            <div class="form-group" style="margin-bottom: 10px">
+              <label class="checkbox-row" for="ipfs-upload-toggle">
+                <input id="ipfs-upload-toggle" type="checkbox" />
+                <span>Store certificate file on IPFS (enables download later)</span>
+              </label>
+              <p class="small muted" style="margin: 4px 0 0">
+                Files uploaded to public IPFS can be read by anyone who has the CID.
+              </p>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px">
+              <label for="certificate-ipfs-cid">IPFS CID (auto-filled on upload or paste manually)</label>
+              <div class="input-row">
+                <input
+                  id="certificate-ipfs-cid"
+                  type="text"
+                  placeholder="Optional: bafy... or Qm..."
+                  class="mono"
+                />
+                <button id="upload-ipfs-btn" type="button" class="btn btn-secondary">
+                  Upload to IPFS
+                </button>
+              </div>
+              <p id="ipfs-upload-status" class="small muted" style="margin: 6px 0 0"></p>
+            </div>
+
+            <details>
+              <summary>IPFS Upload Settings (stored in browser only)</summary>
+              <div style="margin-top: 10px">
+                <div class="form-group">
+                  <label for="ipfs-mode-select">Upload Provider</label>
+                  <select id="ipfs-mode-select">
+                    <option value="pinata">Pinata (JWT)</option>
+                    <option value="local">Local IPFS Node (http://127.0.0.1:5001)</option>
+                  </select>
+                </div>
+                <div id="ipfs-pinata-group" class="form-group">
+                  <label for="ipfs-pinata-jwt">Pinata JWT</label>
+                  <input
+                    id="ipfs-pinata-jwt"
+                    type="password"
+                    placeholder="Paste your Pinata JWT"
+                    autocomplete="off"
+                  />
+                </div>
+                <div id="ipfs-local-group" class="form-group" hidden>
+                  <label for="ipfs-node-url">Local IPFS API URL</label>
+                  <input id="ipfs-node-url" type="text" placeholder="http://127.0.0.1:5001" />
+                </div>
+                <div class="form-group">
+                  <label for="ipfs-gateway-url">Download Gateway URL</label>
+                  <input id="ipfs-gateway-url" type="text" placeholder="https://ipfs.io/ipfs/" />
+                </div>
+                <button id="save-ipfs-settings-btn" type="button" class="btn btn-secondary btn-sm">
+                  Save IPFS Settings
+                </button>
+              </div>
+            </details>
+          </div>
+
           <div class="form-group">
             <label for="certificate-label-input">Local Label (optional, saved in browser only)</label>
             <input
@@ -108,9 +169,16 @@
               <dd id="receipt-cert-id" class="mono"></dd>
               <dt>SHA-256 Hash</dt>
               <dd id="receipt-doc-hash" class="mono"></dd>
+              <dt>IPFS CID</dt>
+              <dd id="receipt-ipfs-cid" class="mono">-</dd>
               <dt>Verify URL</dt>
               <dd><a id="issued-verify-url" href="#" class="mono small"></a></dd>
             </dl>
+            <div class="actions-row" style="margin-top: 12px">
+              <button id="receipt-download-ipfs-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+                Download Certificate (IPFS)
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -143,6 +211,7 @@
     <script src="js/config.js"></script>
     <script src="js/wallet.js"></script>
     <script src="js/hashing.js"></script>
+    <script src="js/ipfs.js"></script>
     <script src="js/institution.js"></script>
   </body>
 </html>

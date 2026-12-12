@@ -1,6 +1,6 @@
 {
   "chainId": 11155111,
   "networkName": "sepolia",
-  "institutionRegistryAddress": "0xE7152510703207BAaA28632c89D1BeEe654faf5B",
-  "certificateRegistryAddress": "0x5B1De392ce0fa1f71f85F14aD70E2652331C986B"
+  "institutionRegistryAddress": "0x1D23f69Fbf1d95dE7b34D54d25e2936676c1B4Db",
+  "certificateRegistryAddress": "0xC8d572FEBafE52142ceE181C45d3465634423aBB"
 }

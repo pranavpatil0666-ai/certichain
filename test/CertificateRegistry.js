@@ -53,7 +53,7 @@ describe("CertificateRegistry", function () {
 
       await expect(tx)
         .to.emit(certificateRegistry, "CertificateIssued")
-        .withArgs(CERT_ID_1, institution1.address, DOC_HASH_1, BigInt(block.timestamp));
+        .withArgs(CERT_ID_1, institution1.address, DOC_HASH_1, BigInt(block.timestamp), "");
 
       const record = await certificateRegistry.getCertificate(CERT_ID_1);
       expect(record.documentHash).to.equal(DOC_HASH_1);
@@ -61,6 +61,27 @@ describe("CertificateRegistry", function () {
       expect(record.issuedAt).to.equal(BigInt(block.timestamp));
       expect(record.revoked).to.equal(false);
       expect(record.exists).to.equal(true);
+      expect(record.ipfsCid).to.equal("");
+    });
+
+    it("stores and emits an IPFS CID when issuing with issueCertificateWithIpfs", async function () {
+      const { certificateRegistry, institution1 } = await deployRegistries();
+      const cid = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
+
+      const tx = await certificateRegistry
+        .connect(institution1)
+        .issueCertificateWithIpfs(CERT_ID_2, DOC_HASH_1, cid);
+      const receipt = await tx.wait();
+      const block = await ethers.provider.getBlock(receipt.blockNumber);
+
+      await expect(tx)
+        .to.emit(certificateRegistry, "CertificateIssued")
+        .withArgs(CERT_ID_2, institution1.address, DOC_HASH_1, BigInt(block.timestamp), cid);
+
+      const record = await certificateRegistry.getCertificate(CERT_ID_2);
+      expect(record.exists).to.equal(true);
+      expect(record.ipfsCid).to.equal(cid);
+      expect(await certificateRegistry.verifyCertificate(CERT_ID_2, DOC_HASH_1)).to.equal(true);
     });
 
     it("rejects issuance from an unauthorized or disabled account", async function () {

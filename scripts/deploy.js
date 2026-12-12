@@ -12,15 +12,26 @@ async function main() {
   console.log("Network:", networkName, `(chainId: ${networkInfo.chainId})`);
   console.log("Deployer:", deployer.address);
 
-  const InstitutionRegistry = await ethers.getContractFactory("InstitutionRegistry");
-  const institutionRegistry = await InstitutionRegistry.deploy();
-  await institutionRegistry.waitForDeployment();
-  const institutionRegistryAddress = await institutionRegistry.getAddress();
-  const instDeployTx = institutionRegistry.deploymentTransaction();
+  const existingInstAddr = process.env.EXISTING_INSTITUTION_REGISTRY?.trim();
+  let institutionRegistry;
+  let institutionRegistryAddress;
+  let instDeployTx = null;
 
-  console.log("InstitutionRegistry deployed to:", institutionRegistryAddress);
-  if (instDeployTx) {
-    console.log("  tx hash:", instDeployTx.hash);
+  if (existingInstAddr) {
+    institutionRegistryAddress = existingInstAddr;
+    institutionRegistry = await ethers.getContractAt("InstitutionRegistry", existingInstAddr);
+    console.log("Using existing InstitutionRegistry:", institutionRegistryAddress);
+  } else {
+    const InstitutionRegistry = await ethers.getContractFactory("InstitutionRegistry");
+    institutionRegistry = await InstitutionRegistry.deploy();
+    await institutionRegistry.waitForDeployment();
+    institutionRegistryAddress = await institutionRegistry.getAddress();
+    instDeployTx = institutionRegistry.deploymentTransaction();
+
+    console.log("InstitutionRegistry deployed to:", institutionRegistryAddress);
+    if (instDeployTx) {
+      console.log("  tx hash:", instDeployTx.hash);
+    }
   }
 
   const CertificateRegistry = await ethers.getContractFactory("CertificateRegistry");
@@ -34,13 +45,18 @@ async function main() {
     console.log("  tx hash:", certDeployTx.hash);
   }
 
-  // Optional: authorize an initial institution address if configured in .env
+  // Optional: authorize an initial institution address if not already authorized
   const initialInstitution = process.env.INITIAL_INSTITUTION_ADDRESS?.trim();
   if (initialInstitution) {
-    console.log("Authorizing initial institution:", initialInstitution);
-    const authTx = await institutionRegistry.authorizeInstitution(initialInstitution);
-    await authTx.wait();
-    console.log("  authorized in tx:", authTx.hash);
+    const alreadyAuthorized = await institutionRegistry.isAuthorizedInstitution(initialInstitution);
+    if (alreadyAuthorized) {
+      console.log("Initial institution already authorized:", initialInstitution);
+    } else {
+      console.log("Authorizing initial institution:", initialInstitution);
+      const authTx = await institutionRegistry.authorizeInstitution(initialInstitution);
+      await authTx.wait();
+      console.log("  authorized in tx:", authTx.hash);
+    }
   }
 
   const deploymentRecord = {

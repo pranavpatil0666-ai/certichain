@@ -24,7 +24,7 @@
   // Deployed Ethereum Sepolia contract addresses.
   const CONTRACTS = {
     institutionRegistryAddress: "0x1D23f69Fbf1d95dE7b34D54d25e2936676c1B4Db",
-    certificateRegistryAddress: "0x95c305fCc5E3Ebc59e65f83c8448202DCcE1c329",
+    certificateRegistryAddress: "0xC8d572FEBafE52142ceE181C45d3465634423aBB",
   };
 
   const INSTITUTION_REGISTRY_ABI = [
@@ -127,6 +127,7 @@
         { indexed: true, internalType: "address", name: "issuer", type: "address" },
         { indexed: false, internalType: "bytes32", name: "documentHash", type: "bytes32" },
         { indexed: false, internalType: "uint256", name: "issuedAt", type: "uint256" },
+        { indexed: false, internalType: "string", name: "ipfsCid", type: "string" },
       ],
       name: "CertificateIssued",
       type: "event",
@@ -149,6 +150,7 @@
         { internalType: "uint256", name: "issuedAt", type: "uint256" },
         { internalType: "bool", name: "revoked", type: "bool" },
         { internalType: "bool", name: "exists", type: "bool" },
+        { internalType: "string", name: "ipfsCid", type: "string" },
       ],
       stateMutability: "view",
       type: "function",
@@ -180,6 +182,17 @@
         { internalType: "bytes32", name: "documentHash", type: "bytes32" },
       ],
       name: "issueCertificate",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "bytes32", name: "certificateId", type: "bytes32" },
+        { internalType: "bytes32", name: "documentHash", type: "bytes32" },
+        { internalType: "string", name: "ipfsCid", type: "string" },
+      ],
+      name: "issueCertificateWithIpfs",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",

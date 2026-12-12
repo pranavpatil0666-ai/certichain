@@ -2,15 +2,15 @@
   "network": "sepolia",
   "chainId": 11155111,
   "deployer": "0x4B5ED5c5A87746d98b04593489910449842268d2",
-  "deployedAt": "2026-12-12T11:18:49.971Z",
+  "deployedAt": "2026-12-12T12:13:26.592Z",
   "contracts": {
     "InstitutionRegistry": {
-      "address": "0xE7152510703207BAaA28632c89D1BeEe654faf5B",
-      "txHash": "0xf134dd73d2036cb5f30c5e5e58f3744e0f451a568be1d7c3bbb53a8e3e1a3846"
+      "address": "0x1D23f69Fbf1d95dE7b34D54d25e2936676c1B4Db",
+      "txHash": null
     },
     "CertificateRegistry": {
-      "address": "0x5B1De392ce0fa1f71f85F14aD70E2652331C986B",
-      "txHash": "0x436feb82bef79ea5910934f89c9926a35c57fa7ca6c1efa37a350d9f681a805a"
+      "address": "0xC8d572FEBafE52142ceE181C45d3465634423aBB",
+      "txHash": "0x6975ed80095c0c4034e33b8a88aac582b2d004c693f593f1a9846e27e7ecc71a"
     }
   }
 }

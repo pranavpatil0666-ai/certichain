@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Verify Certificate - CertiChain</title>
     <link rel="icon" type="image/svg+xml" href="assets/ethereum-logo.svg" />
-    <link rel="stylesheet" href="css/style.css?v=3" />
+    <link rel="stylesheet" href="css/style.css?v=4" />
   </head>
   <body>
     <header class="topbar">
@@ -38,19 +38,24 @@
       <section class="card">
         <h1 style="margin-top: 0">Verify Certificate</h1>
         <p class="muted small">
-          Enter the certificate ID and select the certificate file. Its SHA-256 hash is calculated
-          in your browser and compared against the blockchain record.
+          Look up a certificate ID to check its on-chain record or download from IPFS, and upload a
+          file to verify its SHA-256 hash.
         </p>
 
         <form id="verify-form">
           <div class="form-group">
             <label for="verify-cert-id">Certificate ID</label>
-            <input
-              id="verify-cert-id"
-              type="text"
-              placeholder="CERT-2026-001 or 0x..."
-              required
-            />
+            <div class="input-row">
+              <input
+                id="verify-cert-id"
+                type="text"
+                placeholder="CERT-2026-001 or 0x..."
+                required
+              />
+              <button id="lookup-cert-btn" type="button" class="btn btn-secondary">
+                Lookup ID
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
@@ -69,6 +74,32 @@
         <div id="verify-error-banner" class="status-banner status-error" hidden></div>
       </section>
 
+      <section id="verify-lookup-card" class="card" hidden>
+        <div class="card-header-row">
+          <h2 style="margin: 0">On-Chain Record</h2>
+          <span id="lookup-status-badge" class="badge badge-neutral"></span>
+        </div>
+        <dl class="meta-list">
+          <dt>Issuer</dt>
+          <dd id="lookup-meta-issuer" class="mono"></dd>
+          <dt>Issued At</dt>
+          <dd id="lookup-meta-issued-at"></dd>
+          <dt>Stored Hash</dt>
+          <dd id="lookup-meta-hash" class="mono"></dd>
+          <dt>IPFS File</dt>
+          <dd id="lookup-meta-ipfs" class="mono">-</dd>
+        </dl>
+        <div id="lookup-ipfs-actions" class="actions-row" style="margin-top: 12px" hidden>
+          <button id="lookup-download-ipfs-btn" type="button" class="btn btn-secondary btn-sm">
+            Download Certificate (IPFS)
+          </button>
+          <button id="lookup-verify-ipfs-btn" type="button" class="btn btn-primary btn-sm">
+            Fetch and Verify from IPFS
+          </button>
+        </div>
+        <div id="lookup-ipfs-status" class="status-banner" hidden></div>
+      </section>
+
       <section id="verify-result-card" class="card result-card" hidden>
         <div class="card-header-row">
           <h2 id="verify-result-title" style="margin: 0"></h2>
@@ -85,7 +116,15 @@
           <dd id="verify-meta-onchain-hash" class="mono"></dd>
           <dt>File Hash</dt>
           <dd id="verify-meta-supplied-hash" class="mono"></dd>
+          <dt>IPFS File</dt>
+          <dd id="verify-meta-ipfs" class="mono">-</dd>
         </dl>
+
+        <div id="verify-result-ipfs-actions" class="actions-row" style="margin-top: 12px" hidden>
+          <button id="result-download-ipfs-btn" type="button" class="btn btn-secondary btn-sm">
+            Download Certificate (IPFS)
+          </button>
+        </div>
 
         <div class="notice" style="margin-top: 14px">
           Note: A valid hash match confirms file integrity against the registered record. It does
@@ -100,6 +139,7 @@
     <script src="js/config.js"></script>
     <script src="js/wallet.js"></script>
     <script src="js/hashing.js"></script>
+    <script src="js/ipfs.js"></script>
     <script src="js/certificate.js"></script>
   </body>
 </html>

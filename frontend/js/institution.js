@@ -1,6 +1,6 @@
-// Institution issuance, revocation, and admin controls
+// Institution issuance, revocation, IPFS upload/download, and admin controls
 (function (global) {
-  const { CertiChainConfig, CertiChainWallet, CertiChainHashing } = global;
+  const { CertiChainConfig, CertiChainWallet, CertiChainHashing, CertiChainIpfs } = global;
   const LOCAL_STORAGE_KEY = "certichain_issued_records_v1";
 
   function loadLocalRecords() {
@@ -151,6 +151,44 @@
     disableBtn?.addEventListener("click", () => handleAdminTx("disable"));
   }
 
+  function initIpfsControls() {
+    const modeSelect = document.getElementById("ipfs-mode-select");
+    const pinataGroup = document.getElementById("ipfs-pinata-group");
+    const localGroup = document.getElementById("ipfs-local-group");
+    const jwtInput = document.getElementById("ipfs-pinata-jwt");
+    const nodeInput = document.getElementById("ipfs-node-url");
+    const gatewayInput = document.getElementById("ipfs-gateway-url");
+    const saveBtn = document.getElementById("save-ipfs-settings-btn");
+    const statusEl = document.getElementById("ipfs-upload-status");
+
+    if (!modeSelect || !CertiChainIpfs) return;
+
+    function syncProviderFields() {
+      const isLocal = modeSelect.value === "local";
+      if (pinataGroup) pinataGroup.hidden = isLocal;
+      if (localGroup) localGroup.hidden = !isLocal;
+    }
+
+    const saved = CertiChainIpfs.loadSettings();
+    modeSelect.value = saved.mode;
+    if (jwtInput) jwtInput.value = saved.pinataJwt;
+    if (nodeInput) nodeInput.value = saved.apiUrl;
+    if (gatewayInput) gatewayInput.value = saved.gatewayBase;
+    syncProviderFields();
+
+    modeSelect.addEventListener("change", syncProviderFields);
+
+    saveBtn?.addEventListener("click", () => {
+      CertiChainIpfs.saveSettings({
+        mode: modeSelect.value,
+        pinataJwt: jwtInput?.value.trim() || "",
+        apiUrl: nodeInput?.value.trim() || "http://127.0.0.1:5001",
+        gatewayBase: gatewayInput?.value.trim() || "https://ipfs.io/ipfs/",
+      });
+      if (statusEl) statusEl.textContent = "IPFS settings saved in this browser.";
+    });
+  }
+
   function initIssuePage() {
     const authGateMessage = document.getElementById("issue-auth-gate");
     const issueForm = document.getElementById("issue-form");
@@ -162,6 +200,10 @@
     const labelInput = document.getElementById("certificate-label-input");
     const computedHashEl = document.getElementById("computed-hash-preview");
     const normalizedIdEl = document.getElementById("normalized-id-preview");
+    const ipfsToggle = document.getElementById("ipfs-upload-toggle");
+    const ipfsCidInput = document.getElementById("certificate-ipfs-cid");
+    const uploadIpfsBtn = document.getElementById("upload-ipfs-btn");
+    const ipfsStatusEl = document.getElementById("ipfs-upload-status");
     const issueBtn = document.getElementById("issue-submit-btn");
     const txStatusEl = document.getElementById("issue-tx-status");
     const receiptCard = document.getElementById("issued-receipt-card");
@@ -169,10 +211,16 @@
     const qrUrlLink = document.getElementById("issued-verify-url");
     const receiptIdEl = document.getElementById("receipt-cert-id");
     const receiptHashEl = document.getElementById("receipt-doc-hash");
+    const receiptIpfsEl = document.getElementById("receipt-ipfs-cid");
+    const receiptDownloadBtn = document.getElementById("receipt-download-ipfs-btn");
 
     if (!issueForm) return;
 
     let lastFileHash = "";
+    let lastIssuedCid = "";
+    let lastIssuedRawId = "";
+
+    initIpfsControls();
 
     async function updateRoleUi() {
       const state = CertiChainWallet.getState();
@@ -184,7 +232,7 @@
         if (authGateMessage) {
           authGateMessage.hidden = false;
           authGateMessage.textContent =
-            "Connect an authorized institution MetaMask wallet to issue certificates.";
+            "Connect an authorized institution wallet in MetaMask to issue certificates.";
         }
         issueForm.hidden = true;
         if (adminPanel) adminPanel.hidden = true;
@@ -264,9 +312,11 @@
 
     fileInput?.addEventListener("change", async () => {
       lastFileHash = "";
+      if (ipfsCidInput) ipfsCidInput.value = "";
+      if (ipfsStatusEl) ipfsStatusEl.textContent = "";
       const file = fileInput.files?.[0];
       if (!file) {
-        computedHashEl.textContent = "Select a file to calculate its SHA-256 hash";
+        computedHashEl.textContent = "Select a file to compute SHA-256";
         return;
       }
       try {
@@ -275,6 +325,53 @@
         computedHashEl.textContent = lastFileHash;
       } catch (err) {
         computedHashEl.textContent = err.message;
+      }
+    });
+
+    async function performIpfsUpload() {
+      const file = fileInput.files?.[0];
+      const modeSelect = document.getElementById("ipfs-mode-select");
+      const jwtInput = document.getElementById("ipfs-pinata-jwt");
+      const nodeInput = document.getElementById("ipfs-node-url");
+      const gatewayInput = document.getElementById("ipfs-gateway-url");
+
+      const currentSettings = CertiChainIpfs.saveSettings({
+        mode: modeSelect?.value || "pinata",
+        pinataJwt: jwtInput?.value.trim() || "",
+        apiUrl: nodeInput?.value.trim() || "http://127.0.0.1:5001",
+        gatewayBase: gatewayInput?.value.trim() || "https://ipfs.io/ipfs/",
+      });
+
+      if (ipfsStatusEl) ipfsStatusEl.textContent = "Uploading file to IPFS...";
+      const uploaded = await CertiChainIpfs.uploadFileToIpfs(file, currentSettings);
+      if (ipfsCidInput) ipfsCidInput.value = uploaded.cid;
+      if (ipfsToggle) ipfsToggle.checked = true;
+      if (ipfsStatusEl) ipfsStatusEl.textContent = `Uploaded to IPFS: ${uploaded.cid}`;
+      return uploaded.cid;
+    }
+
+    uploadIpfsBtn?.addEventListener("click", async () => {
+      try {
+        uploadIpfsBtn.disabled = true;
+        await performIpfsUpload();
+      } catch (err) {
+        if (ipfsStatusEl) ipfsStatusEl.textContent = err.message;
+      } finally {
+        uploadIpfsBtn.disabled = false;
+      }
+    });
+
+    receiptDownloadBtn?.addEventListener("click", async () => {
+      if (!lastIssuedCid) return;
+      try {
+        receiptDownloadBtn.disabled = true;
+        receiptDownloadBtn.textContent = "Downloading...";
+        await CertiChainIpfs.downloadFromIpfs(lastIssuedCid, lastIssuedRawId || "certificate");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        receiptDownloadBtn.disabled = false;
+        receiptDownloadBtn.textContent = "Download Certificate (IPFS)";
       }
     });
 
@@ -291,10 +388,19 @@
         const documentHash = lastFileHash || (await CertiChainHashing.sha256File(file));
 
         issueBtn.disabled = true;
+
+        let ipfsCid = CertiChainIpfs.cleanCid(ipfsCidInput?.value || "");
+        if (!ipfsCid && ipfsToggle?.checked) {
+          setStatusBanner(txStatusEl, "pending", "Uploading certificate file to IPFS...");
+          ipfsCid = await performIpfsUpload();
+        }
+
         setStatusBanner(txStatusEl, "pending", "Waiting for MetaMask transaction approval...");
 
         const { certificateRegistry, chainId } = await CertiChainWallet.getContracts();
-        const tx = await certificateRegistry.issueCertificate(certificateId, documentHash);
+        const tx = ipfsCid
+          ? await certificateRegistry.issueCertificateWithIpfs(certificateId, documentHash, ipfsCid)
+          : await certificateRegistry.issueCertificate(certificateId, documentHash);
 
         setStatusBanner(
           txStatusEl,
@@ -312,19 +418,40 @@
           label: label || "Untitled record",
           issuer: state.account,
           txHash: tx.hash,
+          ipfsCid,
           issuedAt: Math.floor(Date.now() / 1000),
         });
 
         setStatusBanner(
           txStatusEl,
           "success",
-          "Certificate hash registered on-chain successfully.",
+          "Certificate registered on-chain successfully.",
           tx.hash,
           chainId,
         );
 
+        lastIssuedCid = ipfsCid;
+        lastIssuedRawId = rawId;
         receiptIdEl.textContent = `${rawId} (${certificateId})`;
         receiptHashEl.textContent = documentHash;
+
+        if (receiptIpfsEl) {
+          receiptIpfsEl.textContent = "";
+          if (ipfsCid) {
+            const link = document.createElement("a");
+            link.href = CertiChainIpfs.getGatewayUrl(ipfsCid);
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = ipfsCid;
+            receiptIpfsEl.appendChild(link);
+          } else {
+            receiptIpfsEl.textContent = "-";
+          }
+        }
+        if (receiptDownloadBtn) {
+          receiptDownloadBtn.hidden = !ipfsCid;
+        }
+
         renderVerificationQr(qrContainer, qrUrlLink, rawId);
         receiptCard.hidden = false;
       } catch (err) {
@@ -425,7 +552,6 @@
           }
         }
 
-        // Also query on-chain CertificateIssued events for this issuer when RPC allows it
         const mergedIds = new Set(localById.keys());
         try {
           const filter = certificateRegistry.filters.CertificateIssued(null, state.account);
@@ -439,11 +565,12 @@
                 rawId: log.args.certificateId,
                 label: "On-chain record",
                 txHash: log.transactionHash,
+                ipfsCid: log.args.ipfsCid || "",
               });
             }
           }
         } catch (_) {
-          // Some public RPC nodes restrict wide eth_getLogs ranges; local records still render.
+          // Some RPC providers restrict wide eth_getLogs queries
         }
 
         const rows = [];
@@ -458,6 +585,7 @@
             label: meta.label || "-",
             issuedAt: onChain.issuedAt,
             revoked: onChain.revoked,
+            ipfsCid: onChain.ipfsCid || meta.ipfsCid || "",
           });
         }
 
@@ -495,6 +623,29 @@
           statusSpan.textContent = row.revoked ? "Revoked" : "Active";
           statusCell.appendChild(statusSpan);
 
+          const ipfsCell = document.createElement("td");
+          if (row.ipfsCid && CertiChainIpfs) {
+            const downloadBtn = document.createElement("button");
+            downloadBtn.type = "button";
+            downloadBtn.className = "btn btn-secondary btn-sm";
+            downloadBtn.textContent = "Download";
+            downloadBtn.addEventListener("click", async () => {
+              try {
+                downloadBtn.disabled = true;
+                downloadBtn.textContent = "Downloading...";
+                await CertiChainIpfs.downloadFromIpfs(row.ipfsCid, row.rawId);
+              } catch (err) {
+                alert(err.message);
+              } finally {
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = "Download";
+              }
+            });
+            ipfsCell.appendChild(downloadBtn);
+          } else {
+            ipfsCell.textContent = "-";
+          }
+
           const actionCell = document.createElement("td");
           if (!row.revoked) {
             const btn = document.createElement("button");
@@ -515,7 +666,7 @@
             actionCell.textContent = "-";
           }
 
-          tr.append(idCell, labelCell, dateCell, statusCell, actionCell);
+          tr.append(idCell, labelCell, dateCell, statusCell, ipfsCell, actionCell);
           recordsBody.appendChild(tr);
         }
       } catch (err) {

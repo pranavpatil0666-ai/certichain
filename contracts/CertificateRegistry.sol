@@ -11,6 +11,7 @@ contract CertificateRegistry {
         address issuer;
         uint256 issuedAt;
         bool revoked;
+        string ipfsCid;
     }
 
     enum VerificationStatus {
@@ -27,7 +28,8 @@ contract CertificateRegistry {
         bytes32 indexed certificateId,
         address indexed issuer,
         bytes32 documentHash,
-        uint256 issuedAt
+        uint256 issuedAt,
+        string ipfsCid
     );
     event CertificateRevoked(bytes32 indexed certificateId, address indexed issuer);
 
@@ -46,6 +48,22 @@ contract CertificateRegistry {
     }
 
     function issueCertificate(bytes32 certificateId, bytes32 documentHash) external {
+        _issueCertificate(certificateId, documentHash, "");
+    }
+
+    function issueCertificateWithIpfs(
+        bytes32 certificateId,
+        bytes32 documentHash,
+        string calldata ipfsCid
+    ) external {
+        _issueCertificate(certificateId, documentHash, ipfsCid);
+    }
+
+    function _issueCertificate(
+        bytes32 certificateId,
+        bytes32 documentHash,
+        string memory ipfsCid
+    ) internal {
         if (!institutionRegistry.isAuthorizedInstitution(msg.sender)) {
             revert UnauthorizedInstitution(msg.sender);
         }
@@ -60,10 +78,11 @@ contract CertificateRegistry {
             documentHash: documentHash,
             issuer: msg.sender,
             issuedAt: timestamp,
-            revoked: false
+            revoked: false,
+            ipfsCid: ipfsCid
         });
 
-        emit CertificateIssued(certificateId, msg.sender, documentHash, timestamp);
+        emit CertificateIssued(certificateId, msg.sender, documentHash, timestamp, ipfsCid);
     }
 
     function revokeCertificate(bytes32 certificateId) external {
@@ -84,12 +103,13 @@ contract CertificateRegistry {
             address issuer,
             uint256 issuedAt,
             bool revoked,
-            bool exists
+            bool exists,
+            string memory ipfsCid
         )
     {
         Certificate storage cert = certificates[certificateId];
         exists = cert.issuedAt != 0;
-        return (cert.documentHash, cert.issuer, cert.issuedAt, cert.revoked, exists);
+        return (cert.documentHash, cert.issuer, cert.issuedAt, cert.revoked, exists, cert.ipfsCid);
     }
 
     function verifyCertificate(bytes32 certificateId, bytes32 suppliedHash) external view returns (bool) {
