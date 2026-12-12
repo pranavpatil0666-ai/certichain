@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Certificate - CertiChain</title>
+    <link rel="icon" type="image/svg+xml" href="assets/ethereum-logo.svg" />
+    <link rel="stylesheet" href="css/style.css?v=3" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">
+            <img src="assets/ethereum-logo.svg" alt="Ethereum logo" width="14" height="20" />
+          </span>
+          <span>CertiChain</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="issue.html">Issue</a>
+          <a href="verify.html" class="active">Verify</a>
+          <a href="dashboard.html">Dashboard</a>
+        </nav>
+        <div class="wallet-controls">
+          <span id="wallet-network-badge" class="badge badge-neutral">Not connected</span>
+          <button id="switch-network-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+            Switch to Sepolia
+          </button>
+          <button id="connect-wallet-btn" type="button" class="btn btn-primary btn-sm">
+            Connect MetaMask
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h1 style="margin-top: 0">Verify Certificate</h1>
+        <p class="muted small">
+          Enter the certificate ID and select the certificate file. Its SHA-256 hash is calculated
+          in your browser and compared against the blockchain record.
+        </p>
+
+        <form id="verify-form">
+          <div class="form-group">
+            <label for="verify-cert-id">Certificate ID</label>
+            <input
+              id="verify-cert-id"
+              type="text"
+              placeholder="CERT-2026-001 or 0x..."
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="verify-file-input">Certificate File</label>
+            <input id="verify-file-input" type="file" required />
+            <div id="verify-file-hash" class="hash-box mono" style="margin-top: 8px">
+              Select a file to compute SHA-256
+            </div>
+          </div>
+
+          <button id="verify-submit-btn" type="submit" class="btn btn-primary">
+            Verify Certificate
+          </button>
+        </form>
+
+        <div id="verify-error-banner" class="status-banner status-error" hidden></div>
+      </section>
+
+      <section id="verify-result-card" class="card result-card" hidden>
+        <div class="card-header-row">
+          <h2 id="verify-result-title" style="margin: 0"></h2>
+          <span id="verify-result-badge" class="badge"></span>
+        </div>
+        <p id="verify-result-desc" style="margin-top: 0"></p>
+
+        <dl class="meta-list">
+          <dt>Issuer</dt>
+          <dd id="verify-meta-issuer" class="mono"></dd>
+          <dt>Issued At</dt>
+          <dd id="verify-meta-issued-at"></dd>
+          <dt>Stored Hash</dt>
+          <dd id="verify-meta-onchain-hash" class="mono"></dd>
+          <dt>File Hash</dt>
+          <dd id="verify-meta-supplied-hash" class="mono"></dd>
+        </dl>
+
+        <div class="notice" style="margin-top: 14px">
+          Note: A valid hash match confirms file integrity against the registered record. It does
+          not prove the holder's identity.
+        </div>
+      </section>
+    </main>
+
+    <footer>CertiChain</footer>
+
+    <script src="js/vendor/ethers.umd.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/wallet.js"></script>
+    <script src="js/hashing.js"></script>
+    <script src="js/certificate.js"></script>
+  </body>
+</html>

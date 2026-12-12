@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CertiChain - Certificate Verification</title>
+    <link rel="icon" type="image/svg+xml" href="assets/ethereum-logo.svg" />
+    <link rel="stylesheet" href="css/style.css?v=3" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">
+            <img src="assets/ethereum-logo.svg" alt="Ethereum logo" width="14" height="20" />
+          </span>
+          <span>CertiChain</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="index.html" class="active">Home</a>
+          <a href="issue.html">Issue</a>
+          <a href="verify.html">Verify</a>
+          <a href="dashboard.html">Dashboard</a>
+        </nav>
+        <div class="wallet-controls">
+          <span id="wallet-network-badge" class="badge badge-neutral">Not connected</span>
+          <button id="switch-network-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+            Switch to Sepolia
+          </button>
+          <button id="connect-wallet-btn" type="button" class="btn btn-primary btn-sm">
+            Connect MetaMask
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div class="eth-tag">
+          <img src="assets/ethereum-logo.svg" alt="" aria-hidden="true" width="11" height="16" />
+          <span>Ethereum Sepolia</span>
+        </div>
+        <h1>Certificate Verification on Ethereum</h1>
+        <p>
+          Authorized institutions register a certificate ID and its file SHA-256 hash on Ethereum.
+          Anyone can upload a certificate file to check whether it matches the registered hash and
+          whether it is still active.
+        </p>
+        <div class="actions-row">
+          <a href="verify.html" class="btn btn-primary">Verify Certificate</a>
+          <a href="issue.html" class="btn btn-secondary">Issue Certificate</a>
+          <a href="dashboard.html" class="btn btn-secondary">Institution Dashboard</a>
+        </div>
+      </section>
+
+      <section class="grid-3">
+        <article class="card">
+          <h3>1. Browser SHA-256 Hash</h3>
+          <p class="muted small">
+            Files are hashed locally in your browser using the Web Crypto API. The original document
+            is never uploaded to the blockchain.
+          </p>
+        </article>
+        <article class="card">
+          <h3>2. Institution Registry</h3>
+          <p class="muted small">
+            Only wallet addresses approved by the admin in <code>InstitutionRegistry</code> can
+            issue new certificates.
+          </p>
+        </article>
+        <article class="card">
+          <h3>3. Verify or Revoke</h3>
+          <p class="muted small">
+            Verifiers can check a certificate using its ID or QR link, and issuing institutions can
+            revoke records if needed.
+          </p>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Scope and Privacy</h2>
+        <div class="notice">
+          No student names, grades, or certificate files are stored on-chain. A valid result confirms
+          that the file hash matches the record registered by an authorized institution and has not
+          been revoked. It does not prove the holder's identity on its own.
+        </div>
+      </section>
+    </main>
+
+    <footer>CertiChain</footer>
+
+    <script src="js/vendor/ethers.umd.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/wallet.js"></script>
+  </body>
+</html>

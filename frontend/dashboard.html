@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - CertiChain</title>
+    <link rel="icon" type="image/svg+xml" href="assets/ethereum-logo.svg" />
+    <link rel="stylesheet" href="css/style.css?v=3" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">
+            <img src="assets/ethereum-logo.svg" alt="Ethereum logo" width="14" height="20" />
+          </span>
+          <span>CertiChain</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="issue.html">Issue</a>
+          <a href="verify.html">Verify</a>
+          <a href="dashboard.html" class="active">Dashboard</a>
+        </nav>
+        <div class="wallet-controls">
+          <span id="wallet-network-badge" class="badge badge-neutral">Not connected</span>
+          <button id="switch-network-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+            Switch to Sepolia
+          </button>
+          <button id="connect-wallet-btn" type="button" class="btn btn-primary btn-sm">
+            Connect MetaMask
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="card-header-row">
+          <div>
+            <h1 style="margin: 0 0 4px">Issued Certificates</h1>
+            <p class="muted small" style="margin: 0">
+              Account: <span id="wallet-account-badge" class="mono">Not connected</span>
+            </p>
+          </div>
+          <div class="actions-row">
+            <span id="dashboard-role-badge" class="badge badge-neutral">Not connected</span>
+            <button id="refresh-dashboard-btn" type="button" class="btn btn-secondary btn-sm">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="dashboard-tx-status" class="status-banner" hidden></div>
+
+        <div id="dashboard-empty-state" class="notice">
+          Connect your institution wallet to view issued records.
+        </div>
+
+        <div class="table-wrap" style="margin-top: 14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Certificate ID</th>
+                <th>Label</th>
+                <th>Issued At</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-records-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Revoke by ID</h2>
+        <p class="muted small">
+          Only the wallet that issued a certificate can revoke it.
+        </p>
+        <form id="manual-revoke-form" class="input-row">
+          <input
+            id="manual-revoke-id"
+            type="text"
+            placeholder="CERT-2026-001 or 0x..."
+            required
+          />
+          <button type="submit" class="btn btn-danger">Revoke</button>
+        </form>
+      </section>
+
+      <section id="admin-panel" class="card" hidden>
+        <h2>Admin: Authorize or Disable Institution</h2>
+        <p class="muted small">
+          Connected as the <code>InstitutionRegistry</code> admin.
+        </p>
+        <div class="form-group">
+          <label for="admin-institution-address">Institution Wallet Address</label>
+          <input id="admin-institution-address" type="text" placeholder="0x..." class="mono" />
+        </div>
+        <div class="actions-row">
+          <button id="authorize-institution-btn" type="button" class="btn btn-primary">
+            Authorize Institution
+          </button>
+          <button id="disable-institution-btn" type="button" class="btn btn-danger">
+            Disable Institution
+          </button>
+        </div>
+        <div id="admin-tx-status" class="status-banner" hidden></div>
+      </section>
+    </main>
+
+    <footer>CertiChain</footer>
+
+    <script src="js/vendor/ethers.umd.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/wallet.js"></script>
+    <script src="js/hashing.js"></script>
+    <script src="js/institution.js"></script>
+  </body>
+</html>
